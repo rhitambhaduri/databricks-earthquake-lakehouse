@@ -1,0 +1,17 @@
+# Python / Spark / Databricks
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.egg-info/
+.pytest_cache/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+
+# Local scratch / sample dumps
+*.parquet
+*.crc
+tmp/
