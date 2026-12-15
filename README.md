@@ -42,8 +42,11 @@ An end-to-end **Medallion Lakehouse (API → Bronze → Silver → Gold → Data
 
 ## 📋 Project Roadmap (User Stories)
 
-- [x] **Story 1 (In Progress):** Unity Catalog Foundation (`workspace.geo_bronze`, `geo_silver`, `geo_gold`, Volume `raw_landing`) & API Smoke Test
-- [ ] **Story 2 (Bronze):** Multi-Pattern Raw API Ingestion with `_batch_id`, `_ingested_at`, `_source_api`
+- [x] **Story 1:** Unity Catalog Foundation (`workspace.geo_bronze`, `geo_silver`, `geo_gold`, Volume `raw_landing`) & API Smoke Test
+- [ ] **Story 2 (Bronze — In Progress):**
+  - [x] **2A (USGS Earthquakes — Volume + Delta Table):** 90-day 15-day-chunked ingestion with exponential backoff retries, raw `.json` landing in UC Volume, `wholetext=True` Bronze ingestion, 5 audit columns (`_source_file`, `_batch_id`, `_ingested_at`, `_ingested_date`, `_source_api`), and `CLUSTER BY (_ingested_date)` (`7,193` events across 6 chunks)
+  - [ ] **2A+ (Incremental Watermark):** Auto-detect `MAX(_ingested_date)` with 2-day overlap
+  - [ ] **2B & 2C:** Open-Meteo Weather & World Bank Countries Bronze ingestion
 - [ ] **Story 3 (Silver — Earthquakes):** `from_json`, `explode_outer`, `row_number()` Dedup, `MERGE INTO`, Liquid Clustering (`CLUSTER BY`)
 - [ ] **Story 4 (Silver — Weather & Countries):** `arrays_zip` + `explode_outer`, nested `STRUCT` extraction, Quarantine table
 - [ ] **Story 5 (Gold — Risk Marts):** Nearest-city anti-fan-out join, `F.broadcast()` vs `SortMergeJoin`, Rolling 7-day Windows & `LAG`, `.explain("formatted")`, `OPTIMIZE` + `VACUUM`
@@ -59,5 +62,6 @@ project_earthquake/
 ├── README.md
 ├── .gitignore
 └── notebooks/
-    └── 01_Story1_Unity_Catalog_Setup.py
+    ├── 01_Story1_Unity_Catalog_Setup.py
+    └── 02_Bronze_USGS_Earthquakes_Ingestion.py
 ```
