@@ -19,7 +19,19 @@ from datetime import date, timedelta
 url = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 run_id = str(uuid.uuid4())
 end_dt = date.today()
-cur_dt = end_dt - timedelta(days=90)
+table_name = "workspace.geo_bronze.usgs_earthquakes_raw"
+
+if spark.catalog.tableExists(table_name):
+    max_dt = spark.sql(f"SELECT MAX(_ingested_date) AS max_dt FROM {table_name}").collect()[0]["max_dt"]
+else:
+    max_dt = None
+
+if max_dt is not None:
+    cur_dt = max_dt - timedelta(days=2)
+    print(f"🔄 Incremental run starting from: {cur_dt}")
+else:
+    cur_dt = end_dt - timedelta(days=90)
+    print(f"🆕 Initial 90-day backfill starting from: {cur_dt}")
 
 # Create a dedicated batch folder inside your UC Volume
 landing_dir = f"/Volumes/workspace/geo_bronze/raw_landing/usgs/batch_{run_id}"
@@ -63,7 +75,6 @@ print("\n📂 Files in Volume:", os.listdir(landing_dir))
 # COMMAND ----------
 
 # Reading the json files stored in the volume
-landing_dir = "/Volumes/workspace/geo_bronze/raw_landing/usgs/batch_2e0e6b2a-e2a3-49f0-830e-9d680d5545bc"
 raw_usgs_df = (
     spark.read
     .text(landing_dir, wholetext=True)
@@ -76,8 +87,6 @@ raw_usgs_df.show(6, truncate=80)
 # COMMAND ----------
 
 from pyspark.sql import functions as F
-
-run_id = "2e0e6b2a-e2a3-49f0-830e-9d680d5545bc"
 
 bronze_usgs_df = (
     raw_usgs_df.withColumn("_source_file", F.col("_metadata.file_path"))
@@ -95,9 +104,7 @@ bronze_usgs_df.select(
 
 # Saving the df into the bronze table
 
-bronze_usgs_df.write.format("delta").mode("overwrite").option(
-    "overwriteSchema", "true"
-).clusterBy("_ingested_date").saveAsTable("workspace.geo_bronze.usgs_earthquakes_raw")
+bronze_usgs_df.write.format("delta").mode("append").saveAsTable("workspace.geo_bronze.usgs_earthquakes_raw")
 
 print("Bronze rows:", spark.table("workspace.geo_bronze.usgs_earthquakes_raw").count())
 spark.table("workspace.geo_bronze.usgs_earthquakes_raw").select(
@@ -106,5 +113,5 @@ spark.table("workspace.geo_bronze.usgs_earthquakes_raw").select(
 
 # COMMAND ----------
 
-# bronze_df = spark.table("workspace.geo_bronze.usgs_earthquakes_raw")
-# display(bronze_df.limit(10))
+bronze_df = spark.table("workspace.geo_bronze.usgs_earthquakes_raw")
+bronze_df.show()
